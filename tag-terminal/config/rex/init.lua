@@ -159,3 +159,7 @@ require("rexdiff")
 
 -- Find File: fzf float that opens the pick beside the focused pane (ctrl+a f).
 require("fzf_open")
+
+-- Fork the focused pane's Claude conversation into a split on the right
+-- (ctrl+a shift+f).
+require("claude_fork")
