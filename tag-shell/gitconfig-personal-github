@@ -12,7 +12,7 @@
 [gpg]
   format = ssh
 
+# Sign with 1Password or HighFive (phone or watch), whichever
+# ~/.bin/ssh-approver picks. ~/.ssh/config makes the same choice for ssh.
 [gpg "ssh"]
-  program = /Applications/1Password.app/Contents/MacOS/op-ssh-sign
-
-
+  program = ~/.bin/git-ssh-sign

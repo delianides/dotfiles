@@ -1,0 +1,10 @@
+#!/bin/sh
+# gpg.ssh.program for git: sign with whichever approver ssh-approver picks.
+
+case "$("$(dirname "$0")/ssh-approver")" in
+  highfive) exec "$HOME/.local/bin/highfive-sign" "$@" ;;
+  # ssh-keygen asks the agent at SSH_AUTH_SOCK, which Rex points at the
+  # forwarded agent.
+  forwarded) exec ssh-keygen "$@" ;;
+  *) exec /Applications/1Password.app/Contents/MacOS/op-ssh-sign "$@" ;;
+esac

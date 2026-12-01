@@ -1,0 +1,71 @@
+#!/bin/sh
+# Print which SSH key approver to use right now: "1password", "forwarded" or
+# "highfive".
+#
+# 1Password prompts on this machine's screen, so it only works when I am
+# sitting at it. From another machine, "rex forward ssh-agent" can lend that
+# machine's agent to the Rex session. HighFive asks the phone or watch, so it
+# works from anywhere.
+#
+#   outside Rex                                -> 1password
+#   Rex pane shown by the app on this machine  -> 1password
+#   otherwise, the pane's Rex agent socket
+#   holds keys (an agent is forwarded)         -> forwarded
+#   otherwise (iOS, another machine, nothing)  -> highfive
+#
+# Set SSH_APPROVER to one of the three names to force it.
+
+highfive_sock="$HOME/.local/state/highfive/agent.sock"
+
+# True when the pane's own agent socket, which Rex provides, answers with keys.
+# A forward that was killed leaves a socket that never answers, hence the alarm.
+rex_agent_has_keys() {
+  case "$SSH_AUTH_SOCK" in
+    */rex/agent/*) ;;
+    *) return 1 ;;
+  esac
+  perl -e 'alarm 2; exec @ARGV' ssh-add -l >/dev/null 2>&1
+}
+
+away() {
+  if rex_agent_has_keys; then
+    echo forwarded
+  elif [ -S "$highfive_sock" ]; then
+    echo highfive
+  else
+    echo 1password
+  fi
+}
+
+pick() {
+  case "$SSH_APPROVER" in
+    1password | forwarded | highfive)
+      echo "$SSH_APPROVER"
+      return
+      ;;
+  esac
+
+  [ -n "$REX_BLOCK" ] || { echo 1password; return; }
+  command -v rex >/dev/null 2>&1 && command -v jq >/dev/null 2>&1 ||
+    { echo 1password; return; }
+
+  # The client that owns the pane's size is the one displaying it.
+  owner=$(rex --timeout 2s block call -b "$REX_BLOCK" size 2>/dev/null |
+    jq -r '.owner // empty' 2>/dev/null)
+  [ -n "$owner" ] || { away; return; }
+
+  # An app names itself after its machine. The transport cannot tell machines
+  # apart: an app that reaches this server over ssh also shows up as "unix".
+  shown_by=$(rex --timeout 2s client ls --json 2>/dev/null |
+    jq -r --arg id "$owner" '.clients[] | select(.client_id == $id)
+      | .info.label // empty' 2>/dev/null)
+  this_machine=$(scutil --get ComputerName 2>/dev/null || hostname -s)
+
+  if [ -n "$shown_by" ] && [ "$shown_by" = "$this_machine" ]; then
+    echo 1password
+  else
+    away
+  fi
+}
+
+pick

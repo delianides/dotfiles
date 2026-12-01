@@ -1,0 +1,16 @@
+Include ~/.ssh/1Password/config
+
+# ~/.bin/ssh-approver says where keys should come from. ssh keeps the first
+# IdentityAgent it reads, so these blocks must stay above "Host *".
+
+# Away from this machine with an agent forwarded into Rex: use that agent.
+Match exec "test \"$(~/.bin/ssh-approver)\" = forwarded"
+  IdentityAgent SSH_AUTH_SOCK
+
+# Away with nothing forwarded: ask HighFive (phone or watch).
+Match exec "test \"$(~/.bin/ssh-approver)\" = highfive"
+  IdentityAgent ~/.local/state/highfive/agent.sock
+
+# At this machine: 1Password.
+Host *
+  IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"

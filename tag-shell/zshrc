@@ -102,7 +102,21 @@ fi
 export EDITOR=$VISUAL
 export MANPAGER="bat --plain"
 
-# 1Password SSH agent is set via IdentityAgent in ~/.ssh/config.
+# Inside Rex, set REX_CLIENT_PLATFORM ("macos" or "ios") before each prompt from
+# the client that owns this pane's size. Empty means unknown (pane not displayed
+# yet). The value is only refreshed at each prompt. Disabled for now; uncomment
+# to enable.
+# _rex_client_platform() {
+#   [[ -n $REX_SESSION && -n $REX_BLOCK ]] || return
+#   local owner
+#   owner=$(rex block call -s "$REX_SESSION" -b "$REX_BLOCK" size 2>/dev/null | jq -r '.owner // empty')
+#   export REX_CLIENT_PLATFORM=$(rex client ls --json 2>/dev/null | jq -r --arg id "$owner" \
+#     '.clients[] | select(.client_id==$id) | .info.platform // empty')
+# }
+# autoload -Uz add-zsh-hook
+# add-zsh-hook precmd _rex_client_platform
+
+# The SSH agent (1Password or HighFive) is chosen in ~/.ssh/config.
 # op-ssh-sign always talks to the local 1Password app; in SSH sessions sign commits
 # via the forwarded agent instead
 if [[ -n "$SSH_CONNECTION" ]]; then
